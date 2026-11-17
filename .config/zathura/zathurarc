@@ -1,0 +1,12 @@
+# two-page view, pages 1+2 side by side
+set pages-per-row 2
+set first-page-column 1:1
+set adjust-open best-fit
+
+set selection-clipboard clipboard
+
+set window-title-basename true
+set statusbar-home-tilde true
+
+set scroll-page-aware true
+set scroll-full-overlap 0.01
