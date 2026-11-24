@@ -1,0 +1,42 @@
+#!/bin/sh
+# Run one command with an App Store Connect API key in its environment — usage: --help.
+usage() { cat <<'EOF'
+Usage: ios-asc KEY_DIR COMMAND [ARG…]
+
+Runs COMMAND with ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH set from the App Store
+Connect API key in KEY_DIR, for release scripts that read them (asc-profiles.py,
+an app's scripts/release.sh --local). Only COMMAND and what it starts see them.
+
+  KEY_DIR   the key folder ios-ci-secrets reads: exactly one *.p8 whose name ends
+            in its 10-character key id, and the issuer id (a UUID) in a *.txt
+
+  ios-asc <key folder> scripts/release.sh --local 2.1
+EOF
+}
+set -eu
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+[ $# -ge 2 ] || { usage >&2; exit 2; }
+dir=$1
+shift
+[ -d "$dir" ] || { echo "error: ios-asc: no folder $dir" >&2; exit 1; }
+
+n=$(find "$dir" -maxdepth 1 -type f -name '*.p8' | wc -l | tr -d ' ')
+[ "$n" -eq 1 ] || { echo "error: ios-asc: $n *.p8 files in the key folder, need exactly one" >&2; exit 1; }
+p8=$(find "$dir" -maxdepth 1 -type f -name '*.p8')
+key_id=$(basename "$p8" .p8 | sed 's/.*[^A-Za-z0-9]//')
+case "$key_id" in
+  ??????????) ;;
+  *) echo "error: ios-asc: the .p8's name does not end in a 10-character key id" >&2; exit 1 ;;
+esac
+issuer=$(cat "$dir"/*.txt 2>/dev/null |
+  grep -Eio '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -n 1 || true)
+[ -n "$issuer" ] || { echo "error: ios-asc: no issuer id (a UUID) in the key folder's *.txt" >&2; exit 1; }
+
+# why: absolute, since release scripts change directory (release.sh --local builds in a worktree)
+ASC_KEY_PATH="$(cd "$(dirname "$p8")" && pwd)/$(basename "$p8")"
+ASC_KEY_ID=$key_id
+ASC_ISSUER_ID=$issuer
+export ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID
+exec "$@"
