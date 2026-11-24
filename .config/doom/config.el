@@ -1393,6 +1393,11 @@ This is 0.3 red + 0.59 green + 0.11 blue and always between 0 and 255."
         :n ">" (lambda () (interactive) (mu4e-view-mark-for-spam))
         )
 
+  ;; On an attachment button, gnus' own button keymap shadows evil's `p' with
+  ;; `gnus-mime-print-part' (errors without a print handler); keep `p' = save.
+  (after! gnus-art
+    (define-key gnus-mime-button-map "p" #'mu4e-view-save-attachments))
+
   ;; --- helpers --------------------------------------------------------------
   (defun my/mu4e-root-from-maildir (maildir)
     "Return \"/root\" from a MAILDIR like \"/root/INBOX\"."
