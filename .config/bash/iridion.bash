@@ -180,13 +180,14 @@ invoices() {
 # Invoice for an Iridion customer, optionally with extra domains
 invoice() {
   if test $# -eq 0
-  then echo "Usage: ${FUNCNAME[0]} CUSTOMER [DOMAINS...]" >&2
+  then echo "Usage: ${FUNCNAME[0]} [Y|YYYY|DR[YEARS]] \"CUSTOMER [BILLING NAME]\" [DOMAINS...]" >&2
+       echo "  Y/YYYY: bill domains until that year, e.g. 7 or 2027" >&2
        return 1
   fi
-  
+
   local years
   case "$1" in
-  (-1|[0-9])
+  (-1|[0-9]|20[0-9][0-9])
     years=$1
     shift
     ;;
@@ -199,7 +200,8 @@ invoice() {
   esac
 
   local userid="${1%% *}"
-  local username="${1#* }"
+  # optional billing name after the first space overrides the Hestia full name
+  local username=; case "$1" in (*" "*) username="${1#* }";; esac
   shift
 
   local userinfo iridionuser
@@ -212,16 +214,21 @@ invoice() {
 
   echo "Client Name;Invoice Next Send Date;How Often;Invoice Number;Invoice Status;Invoice Is Amount Discount;Item Is Amount Discount;Invoice Auto Bill;Invoice Tax Name 1;Invoice Tax Rate 1;Item Cost;Item Product;Item Notes;Item Quantity;Item Discount"
   # echo "Kunde - Name;Rechnung - Nummer;Artikel - Menge;Artikel - Kosten;Artikel - Notizen;Artikel - Rabatt"
-  local prefix="${name:-$username};$(test "$numprefix" && echo "$senddate");Yearly;${numprefix:-D}$(date +%y%m)-$userid;Draft;False;False;always;Ust.;19,00;"
+  local prefix="${username:-${name:-$userid}};$(test "$numprefix" && echo "$senddate");Yearly;${numprefix:-D}$(date +%y%m)-$userid;Draft;False;False;always;Ust.;19,00;"
   {
   for domain
-  do echo "$prefix$(invoicedomain "$domain" $years)"
+  do echo "${domain//,/}"
   done
   for domain in $(list dns-domains "$iridionuser")
-  do test $(echo "$domain" | tr -cd '.' | wc -c) -ne 1 ||
-      echo "$prefix$(invoicedomain "$domain" $years)"
+  do test $(echo "$domain" | tr -cd '.' | wc -c) -ne 1 || echo "$domain"
   done
-  } | { test "$numprefix" && sed -E "s/20(1.|2[0-5]) /:YEAR$(case "$years" in (-*) echo "$years";; esac) /;s/20[1-2][0-9]\)/:YEAR+$years)/" || cat; }
+  } | tr 'A-Z' 'a-z' | sort -u |
+  while read -r domain
+  do echo "$prefix$(invoicedomain "$domain" $years)"
+  done |
+  # sort by renewal: prefix the end date of the billed period as YYYYMMDD, sort, strip it again
+  sed -E 's/^(.* - (..)\.(..)\.(....).*)/\4\3\2;\1/' | sort | cut -d';' -f2- |
+  { test "$numprefix" && sed -E "s/20(1.|2[0-5]) /:YEAR$(case "$years" in (-*) echo "$years";; esac) /;s/20[1-2][0-9]\)/:YEAR+$years)/" || cat; }
 
   local package=$(echo "$userinfo" | grep PACKAGE | cut -d: -f2 | cut -d- -f1 | sed 's/^ *//')
   if test -n "$package"
@@ -257,24 +264,28 @@ invoicedomain() {
   local date_created_de=$(echo "$date_created" | awk -F- '{print $3 "." $2 "." $1}')
   local date_start=$(test "$date_billed" && { echo "$date_billed" | awk -F. '{print $3 "-" $2 "-" $1}' ;} || echo "$date_created")
   local default_year=$(echo $(date +%y) | cut -c2)
-  local years=$(expr 1 \& "${1:-2}" \< 2 \| "${1:-$default_year}" - "$(echo "$date_start" | cut -c4)")
+  local years
+  case "$1" in
+    (20[0-9][0-9]) years=$(( $1 - ${date_start:0:4} ));;
+    (*) years=$(expr 1 \& "${1:-2}" \< 2 \| "${1:-$default_year}" - "$(echo "$date_start" | cut -c4)");;
+  esac
 
   local date_billed_fut=$(date -d "$date_start +$years year -1 day" '+%d.%m.%Y')
   test -n "$renew" &&
     local renew_fut=$(date -d "${renew:-+1 year} -1 day" '+%d.%m.%Y')
-  local date_fut="${date_billed_fut}$( test -n "$renew" && test -n "$date_start" && (( diff = 10#${renew:5:2} - 10#${date_start:5:2}, diff > -2 || diff < 2 )) || echo " [${renew_fut}]")"
+  local date_fut="${date_billed_fut}$( test -n "$renew" && test -n "$date_start" && (( diff = 10#${renew:5:2} - 10#${date_start:5:2}, diff > -2 && diff < 2 )) || echo " [${renew_fut:-no registrar}]")"
   
   local price
   local suffix=${domain#*.}
   case "$suffix" in
     (de) price='7,85';;
     (eu|com.de) price='13,85';; # from 5€
-    (name|org|com|at|ch|us|*.uk) price='19,85';; # from 8€
+    (name|org|com|at|ch|us|*.uk|link) price='19,85';; # from 8€
     (me|nl|nexus|net|it|cc|biz) price='29,82';; # 13-21€
     (info|email) price='48,84';; # 24-27€
-    (blog|tv|space|house|group|social|life|digital) price='58,85';; # from 29€
+    (blog|clothing|tv|space|house|group|social|life|digital|world|land) price='58,85';; # from 29€
     (gmbh|online) price='78,87';; # from 40€
-    (codes|coach|ec|eco) price='98,89';; # 60-85€
+    (codes|coach|ec|eco|store) price='98,89';; # 60-85€
   esac
 
   echo "$price;.$suffix-Domain;$domain (${date_billed:-${date_created_de:-$(date '+%d.%m.%Y')}} - ${date_fut});$years;0"

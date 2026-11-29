@@ -6,8 +6,12 @@ ds() {
 	df -B1M -x tmpfs -x devtmpfs -x squashfs -x overlay "$@" |
 	    #awk 'length($0) <= 100' |
 		{ test "$(df -x tmpfs -x overlay | wc -l)" -gt 100 && grep -v '\b/[^/ ]*/[^/]*/[^/]*$' || cat; } | # hide overly long submounts on NAS
-		awk -v a="\033[31m" -v b="\033[33m" -v c="\033[35m" -v n="\033[0m" 'NR==1 {printf "%-20s %6s %7s %9s %s\n",$1,$5,$3,$4,$6} NR>1 {u=$5; printf (u > 98) ? a : (u > 96) ? b : (u > 90) ? c : ""; printf "%-20s %6s %6.1fG %8.1fG %s\n",$1,$5,$3/1024,$4/1024,$6; printf n}' |
-		column -t
+		# locate Use% from the header so -T (extra Type column) works; +0 compares numerically ("100%" > "98" is false as strings)
+		awk 'NR==1 {for (i=1; i<=NF; i++) if ($i == "Use%") p=i; t=(p==6); printf "- Filesystem%s Use%% Used Avail Mounted\n", t ? " Type" : ""; next}
+		     {u=$p+0; printf "%s %s%s %s %.1fG %.1fG %s\n", (u > 98) ? "a" : (u > 96) ? "b" : (u > 90) ? "c" : "-", $1, t ? " " $2 : "", $p, $(p-2)/1024, $(p-1)/1024, $(p+1)}' |
+		column -t |
+		# colour after aligning, since escape codes inside the table would skew the column widths
+		awk -v a="\033[31m" -v b="\033[33m" -v c="\033[35m" -v n="\033[0m" '{k=substr($0,1,1); sub(/^. +/, ""); print (k=="a" ? a : k=="b" ? b : k=="c" ? c : "") $0 (k=="-" ? "" : n)}'
 }
 export -f ds &&
 	timeout 1s bash -c ds 2>/dev/null
@@ -85,11 +89,9 @@ status() {
 }
 
 docker_networks() {
-    sudo docker network ls | while read network
-      do network_id=$(echo $network | awk '{print $1}')
-         printf "$network\t"
-         test "$network_id" = 'NETWORK' || sudo docker network inspect "$network_id" -f '{{json .Containers}}' | jq -r '.[] | .Name' | paste -s -d,
-      done
+    { echo 'ID NAME DRIVER SCOPE CONTAINERS'
+      $sudo docker network inspect -f '{{slice .Id 0 12}} {{.Name}} {{.Driver}} {{.Scope}} {{range .Containers}}{{.Name}},{{end}}' $($sudo docker network ls -q)
+    } | sed 's/,$//' | column -t
 }
 
 # Find and list disks
