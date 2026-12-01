@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the current repo's app and install it on paired iPhones and watches — usage: --help.
+# Build the current repo's app and install it on paired iPhones and watches, or this Mac — usage: --help.
 usage() { cat <<'EOF'
 Usage: xdevice [options] [DEVICE]
 
@@ -12,9 +12,11 @@ Project, scheme, generation step and products are found as `xsim --help` says;
 builds go to build/xcode.noindex.
 
   DEVICE       that one paired device, its name matched case-insensitively;
-               a watch gets the watch app the build produced
-  --all        every reachable device in $APPLE_DEVICES: iPhones get the app,
-               watches the watch app
+               a watch gets the watch app the build produced; `mac` or this
+               Mac's name runs the iPhone app here (Apple silicon, the way
+               "Designed for iPad" does), quitting any running copy first
+  --all        every reachable device in $APPLE_DEVICES: iPhones and this Mac
+               get the app, watches the watch app
   --release    the Release configuration, as shipped (default: Debug)
   --no-launch  install only
   --no-build   reinstall the last build
@@ -27,6 +29,7 @@ device with a new UDID is still found. Each device gets ONE attempt: a failed
 install is a device asleep, locked or out of range, or a build from another signing
 team — yours to settle, not a retry's; devicectl's own error names which.
 A build failing on signing is this Mac's: sign in under Xcode › Settings › Accounts.
+This Mac runs the build once the team has it registered (macOS, its Provisioning UDID).
 EOF
 }
 set -eu
@@ -60,7 +63,7 @@ PROJECT=$(ls -d ./*.xcodeproj 2>/dev/null | sed -n 's|^\./||; 1p')
 [ "$(ls -d ./*.xcodeproj | wc -l)" -eq 1 ] || { echo "error: xdevice: several *.xcodeproj in $ROOT" >&2; exit 1; }
 SCHEME=${SCHEME:-$(basename "$PROJECT" .xcodeproj)}
 
-# One line per paired physical device: identifier, kind (phone|watch|other), reachable (1|0), name.
+# One line per paired physical device: identifier, kind (phone|watch|mac|other), reachable (1|0), name.
 # why: the JSON rather than the table — Xcode 27 added an often-empty Hostname column
 # and a " (UDID)" suffix to the table, which shifted every positional field.
 devices() {
@@ -81,9 +84,11 @@ for d in found:
     print(f'{d["identifier"]}\t{kind}\t{up}\t{d["deviceProperties"]["name"]}')
 PY
   rm -f "$json"
+  # why: devicectl doesn't list this Mac, though on Apple silicon it runs the iPhone app too.
+  if [ "$(uname -m)" = arm64 ]; then printf 'mac\tmac\t1\t%s\n' "$(scutil --get ComputerName)"; fi
 }
-row() {  # name → that device's line, case-insensitive
-  printf '%s\n' "$DEVICES" | awk -F '\t' -v n="$1" 'tolower($4) == tolower(n) { print; exit }'
+row() {  # name (or "mac") → that device's line, case-insensitive
+  printf '%s\n' "$DEVICES" | awk -F '\t' -v n="$1" 'tolower($4) == tolower(n) || ($2 == "mac" && tolower(n) == "mac") { print; exit }'
 }
 
 # The targets from $DEVICES, one line each; by default the first reachable iPhone, else the first paired one.
@@ -157,13 +162,24 @@ reason() {
       END { if (NR == 0) print "devicectl failed"; else if (l == f) print f; else { sub(/\.$/, "", f); print f " — " l } }'
 }
 
+# This Mac runs an iPhone app from a wrapper as the App Store installs one: X.app/WrappedBundle → Wrapper/X.app.
+install_mac() {  # app name
+  base=$(basename "$1") wrap="$DERIVED/Mac/$(basename "$1")"
+  rm -rf "$wrap" && mkdir -p "$wrap/Wrapper" && ditto "$1" "$wrap/Wrapper/$base" && ln -s "Wrapper/$base" "$wrap/WrappedBundle"
+  printf '  ok    %-6s installed\n' "$2"
+  [ "$LAUNCH" = 1 ] || return 0
+  # why: open alone only brings a running copy (say, from TestFlight) to the front; -n starts this build while it quits.
+  osascript -e "quit app id \"$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Info.plist")\"" >/dev/null 2>&1 || true
+  if open -n "$wrap"; then printf '  run   %-6s launched\n' "$2"; fi
+}
+
 install_one() {  # identifier kind reachable name
   id=$1 kind=$2 up=$3 name=$4
   case "$kind" in
-    phone) app=$IOS_APP launch=$LAUNCH ;;
+    phone|mac) app=$IOS_APP launch=$LAUNCH ;;
     watch) app=$WATCH_APP launch=0 ;;
     unpaired) printf '  skip  %-6s — not paired\n' "$name"; return ;;
-    *) printf '  skip  %-6s — neither an iPhone nor a watch\n' "$name"; return ;;
+    *) printf '  skip  %-6s — neither an iPhone, a watch nor this Mac\n' "$name"; return ;;
   esac
   if [ "$up" = 0 ]; then printf '  skip  %-6s — not reachable\n' "$name"; return; fi
   if [ "$DRY" = 1 ]; then
@@ -173,6 +189,7 @@ install_one() {  # identifier kind reachable name
     return
   fi
   if [ -z "$app" ]; then printf '  skip  %-6s — this build has no %s app\n' "$name" "$kind"; return; fi
+  if [ "$kind" = mac ]; then install_mac "$app" "$name"; return; fi
   # why: stdout is devicectl's success dump; its stderr names the cause, condensed by reason().
   if err=$(xcrun devicectl device install app --device "$id" "$app" 2>&1 >/dev/null); then
     printf '  ok    %-6s installed\n' "$name"
