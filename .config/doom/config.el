@@ -1227,6 +1227,11 @@ This is 0.3 red + 0.59 green + 0.11 blue and always between 0 and 255."
 
 (add-hook 'pdf-view-mode-hook 'auto-revert-mode)
 (setq auto-revert-interval 2)
+;; a reverted PDF may have fewer pages than the restored position
+(defadvice! +pdf-view-clamp-page-a (args)
+  "Go to the last page instead of failing when a reverted PDF got shorter."
+  :filter-args #'pdf-view-goto-page
+  (cons (min (car args) (pdf-cache-number-of-pages)) (cdr args)))
 
 (setq eww-search-prefix "https://safe.duckduckgo.com/html/?q=")
 
