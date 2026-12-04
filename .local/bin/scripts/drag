@@ -1,3 +1,11 @@
 #!/bin/sh
-# Start single all-in-one dragon-drop with args or pwd
-$(command which dragon 2>/dev/null || echo dragon-drop) -x -a "${@:-.}"
+# Start single all-in-one drag-and-drop window with args or pwd
+# dragon on Linux, drago on macOS (https://github.com/xeruf/drago) — same flags;
+# without either on macOS, reveal the files in Finder to drag from there
+if cmd=$(command -v dragon || command -v dragon-drop || command -v drago); then
+	exec "$cmd" -x -a "${@:-.}"
+elif [ "$(uname)" = Darwin ]; then
+	if [ $# -eq 0 ]; then exec open .; else exec open -R "$@"; fi
+else
+	echo "drag: install dragon-drop or drago" >&2; exit 1
+fi

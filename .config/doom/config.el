@@ -55,19 +55,17 @@ Version 2019-11-04 2021-02-16"
                             (start-process "" nil "xdg-open" $fpath))) $file-list))))))
 
 (defun xf/dragon ()
-  "Share file from current buffer via dragon."
+  "Share marked files or the current buffer's file via dragon (Linux) or drago (macOS).
+Without either on macOS, reveal the files in Finder to drag from there."
   (interactive)
-  (apply 'start-process
-         `("dragon" nil
-           "dragon-drop" "-a" "-x"
-           ,@(dired-get-marked-files)
-           ,@(unless (dired-get-marked-files)
-               (list (or (buffer-file-name)
-                         (image-dired-original-file-name)
-                         default-directory))
-               ))
-         )
-  )
+  (let ((files (or (dired-get-marked-files)
+                   (list (or (buffer-file-name)
+                             (image-dired-original-file-name)
+                             default-directory))))
+        (cmd (seq-find #'executable-find '("dragon" "dragon-drop" "drago"))))
+    (cond (cmd (apply #'start-process "dragon" nil cmd "-a" "-x" files))
+          ((eq system-type 'darwin) (apply #'start-process "dragon" nil "open" "-R" files))
+          (t (user-error "Install dragon-drop or drago")))))
 
 (defun xf/org-journal-current ()
   (interactive)
