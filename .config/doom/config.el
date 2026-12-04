@@ -738,7 +738,6 @@ Version 2019-11-04 2021-02-16"
       (org-export-dispatch))
     )
 
-  (setq org-latex-to-pdf-process '("xelatex -interaction -shell-escape nonstopmode %f" "xelatex -interaction nonstopmode -shell-escape %f"))
   ;; Exporting - https://orgmode.org/manual/Export-Settings.html
   (setq org-export-with-tags nil
         org-export-with-tasks 'done
@@ -781,7 +780,7 @@ Version 2019-11-04 2021-02-16"
   (add-to-list 'org-latex-default-packages-alist "\\PassOptionsToPackage{colorlinks=true,urlcolor=blue,allcolors=blue}{hyperref}")
 
   ;;(setq org-latex-toc-command "\\tableofcontents*\n\n")
-  (setq ;org-latex-pdf-process '("latexmk -shell-escape -pdfxe -pdfxelatex=\"xelatex --shell-escape\" -outdir=/tmp/latexmk -f -pdf %F && mv %f /tmp/latexmk && mv /tmp/latexmk/%b.pdf %o") ; https://emacs.stackexchange.com/a/48351
+  (setq org-latex-pdf-process '("latexmk -shell-escape -pdfxe -pdfxelatex=\"xelatex --shell-escape\" -outdir=/tmp/latexmk -f -pdf %F && mv %f /tmp/latexmk && mv /tmp/latexmk/%b.pdf %o") ; https://emacs.stackexchange.com/a/48351
    org-latex-packages-alist '(("" "fullpage") ("avoid-all" "widows-and-orphans") ("" "svg"))
    org-latex-src-block-backend 'minted
    org-latex-default-class "article4"

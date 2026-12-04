@@ -1,0 +1,9 @@
+#!/bin/sh -e
+# Keep the Mac awake even with the lid closed for $1 minutes (default 30)
+# Enter, Ctrl-C or timeout re-enables sleep; -b also turns the screen off
+test "$1" = -b && black=1 && shift
+test "$(id -u)" = 0 || exec sudo "$0" ${black:+-b} "$@"
+dir="$(dirname "$0")"
+pmset -a disablesleep 1
+test -z "$black" || "$dir/black" &
+"$dir/hold" "${1:-30}m" pmset -a disablesleep 0

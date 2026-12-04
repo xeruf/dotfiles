@@ -1,0 +1,30 @@
+#!/bin/sh
+# Hold a temporary state, then run the given restore command exactly once
+# Usage: hold DURATION RESTORE-CMD [ARGS...]
+# DURATION as for sleep (90, 30m, 1h), or - to wait for Enter only
+# Restores on timeout, Enter, Ctrl-C, hangup or termination
+dur="$1"; shift
+trap '"$@"' EXIT
+trap 'exit 130' INT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
+trap 'exit 0' USR1
+
+if test "$dur" != - && test -n "$dur"; then
+  { sleep "$dur"; kill -USR1 $$; } 2>/dev/null &
+  sleeper=$!
+  trap 'pkill -P $sleeper; kill $sleeper 2>/dev/null; "$@"' EXIT
+  case "$dur" in
+    (*h) n=${dur%h}; bsd=H; gnu=hour;;
+    (*m) n=${dur%m}; bsd=M; gnu=min;;
+    (*) n=${dur%s}; bsd=S; gnu=sec;;
+  esac
+  until=" until $(date -v+"$n$bsd" +%H:%M 2>/dev/null || date -d "+$n $gnu" +%H:%M 2>/dev/null)"
+fi
+
+if test -t 0; then
+  echo "Holding$until — Enter to end early"
+  read _
+else
+  wait
+fi

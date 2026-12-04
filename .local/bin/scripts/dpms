@@ -1,0 +1,7 @@
+#!/bin/sh -e
+# Switch all displays on or off and resume or pause stretchly to match
+if test "$XDG_SESSION_TYPE" = wayland
+then swaymsg "output * dpms $*"
+else xset dpms force "$@"
+fi
+stretchly $(test "$1" = on && echo resume || echo pause)
