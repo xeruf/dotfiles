@@ -7,7 +7,7 @@ Builds the app of the Xcode project in the current git repo and (re)launches it
 on an iPhone simulator, a booted one first. Everything is read from the repo:
 the one *.xcodeproj (generated first by xcodegen, cached, when there is a
 project.yml), the scheme of the same name, the .app it builds and
-that app's bundle id. Builds go to build/xcode.noindex (Spotlight skips it).
+that app's bundle id. Builds go to .build/xcode.noindex (Spotlight skips it).
 
   SIMULATOR     a case-insensitive part of the simulator's name (default: iPhone);
                 an exact name wins, then a booted match, then the shortest name
@@ -48,7 +48,7 @@ cd "$ROOT"
 # why: the .xcodeproj is generated and gitignored, so a checkout or a new source file leaves it
 # listing the wrong files until regenerated — and a fresh clone has none to find yet.
 if [ "$BUILD" = 1 ]; then
-  if [ -f project.yml ]; then xcodegen generate --quiet --use-cache --cache-path build/xcodegen-cache
+  if [ -f project.yml ]; then xcodegen generate --quiet --use-cache --cache-path .build/xcodegen-cache
   fi
 fi
 PROJECT=$(ls -d ./*.xcodeproj 2>/dev/null | sed -n 's|^\./||; 1p')
@@ -83,7 +83,7 @@ if [ -z "$UDID" ]; then
   exit 1
 fi
 
-DERIVED="$ROOT/build/xcode.noindex"
+DERIVED="$ROOT/.build/xcode.noindex"
 if [ "$BUILD" = 1 ]; then
   echo "Building $SCHEME ($CONFIG) for ${NAME}…"
   mkdir -p "$DERIVED"

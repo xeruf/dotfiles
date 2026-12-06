@@ -9,7 +9,7 @@ installs it — by default Debug on the first reachable iPhone in $APPLE_DEVICES
 Reachability is checked again once the build is done, so a phone that was
 asleep or away when it started still gets the app if it is back by then.
 Project, scheme, generation step and products are found as `xsim --help` says;
-builds go to build/xcode.noindex.
+builds go to .build/xcode.noindex.
 
   DEVICE       that one paired device, its name matched case-insensitively;
                a watch gets the watch app the build produced; `mac` or this
@@ -55,7 +55,7 @@ PROGRESS="$(dirname "$0")/xcode-progress"
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "error: xdevice: not inside a git repo" >&2; exit 1; }
 cd "$ROOT"
 if [ "$BUILD" = 1 ] && [ "$DRY" = 0 ]; then
-  if [ -f project.yml ]; then xcodegen generate --quiet --use-cache --cache-path build/xcodegen-cache
+  if [ -f project.yml ]; then xcodegen generate --quiet --use-cache --cache-path .build/xcodegen-cache
   fi
 fi
 PROJECT=$(ls -d ./*.xcodeproj 2>/dev/null | sed -n 's|^\./||; 1p')
@@ -116,7 +116,7 @@ pick() {  # [tail] → fresh $DEVICES and $TARGETS, or an error (+ tail) for a n
   return 2
 }
 
-DERIVED="$ROOT/build/xcode.noindex"
+DERIVED="$ROOT/.build/xcode.noindex"
 if [ "$BUILD" = 1 ] && [ "$DRY" = 0 ]; then
   echo "Building $SCHEME ($CONFIG) for devices…"
   mkdir -p "$DERIVED"
