@@ -21,4 +21,6 @@
 
 # tools
 - `sudo` and `rm -r` are deliberately blocked; hand me the complete command to run myself, with full paths
+- Low on disk: `clean x` (simulators, old device symbols, DerivedData), `clean o`, `clean g` — hand me the command;
+  simulators beyond one per kind (phone, iPad, watch) are cruft, and a repo's `.build` regenerates.
 - **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
