@@ -101,4 +101,18 @@ if [[ $1 =~ "o" ]]; then
 	docker image prune
 fi
 
+highlight "x :: Xcode: erase simulators, keep each device's newest symbols, drop DerivedData"
+if [[ $1 =~ "x" ]] && which xcrun &>/dev/null; then
+	# simulators grow by GBs of wallpaper renders and system downloads; erased ones stay listed, xsim reinstalls the app
+	xcrun simctl shutdown all; xcrun simctl delete unavailable; xcrun simctl erase all && echo 'Erased all simulators'
+	# Xcode copies a device's symbols again when a device on that OS version connects
+	for ds in "$HOME/Library/Developer/Xcode/"*" DeviceSupport"; do
+		test -d "$ds" || continue
+		for model in $(ls "$ds" | cut -d' ' -f1 | sort -u); do
+			ls -td "$ds/$model "* | tail -n +2 | while IFS= read -r old; do echo "Removing $old"; rm -rf $i "$old"; done
+		done
+	done
+	find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 1 -maxdepth 1 -print -exec rm -rf $i {} + 2>/dev/null | sed 's/^/Removing /'
+fi
+
 df --output="source,avail" -h $(test -n "$local" && echo ".") "$dir"
