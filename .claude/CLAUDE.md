@@ -21,6 +21,7 @@
 - Run subagents on Opus; use Sonnet for scoped web research and mechanical or narrow stages
 - Do not stop or interrupt a running agent midway without confirmation
 - Agents run light checks only (a compile, the touched tests); the heavy gates and device installs run once, by the coordinator, after all of them are done.
+- An agent's "done" or "passing" is a claim: read its diff and rerun the touched checks before reporting it as fact.
 - Unless clearly instructed to use agents right away,
   before launching agents, read `~/.claude/state/rate-limits.json`
   (the statusline's snapshot; `at` is its epoch, `used_percentage` / `resets_at` per window):
