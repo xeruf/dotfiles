@@ -2,8 +2,9 @@
 - Never `git reset --hard` — use `--keep`, or a rebase/cherry-pick, so uncommitted work survives.
 - Atomic means a commit builds and runs on its own, not that it already matches the target design —
   split wherever the intermediate is green, even when a later commit replaces its behavior.
-- Commit only the files you changed, and leave the rest of the tree alone unless your work relates to it. `git commit --only -- <paths>` commits just those paths.
-- Never wrap up with uncommitted work: commit it even when untested (say so in the subject, e.g. `wip:`), so it can't interfere with other work.
+- Commit only the files you changed, and leave the rest of the tree alone unless your work relates to it. `git commit --only -- <paths>` commits just those paths, each whole;
+  a file the status already showed modified before your edit needs only your hunks staged.
+- Never wrap up with uncommitted work: commit it even when untested (say so in the subject, e.g. `wip:`).
 - A separate worktree only where work would touch the same files; otherwise agents share the main checkout,
   and builds (`xsim`, `xdevice`) run there after committing.
 - Bring a branch of a few commits in by rebasing it onto the target, not with a merge commit;
@@ -13,8 +14,7 @@
 - Offload work that would bloat your context: a fresh agent when a brief suffices, a fork when it needs our conversation.
   Do small or tightly coupled work inline.
   Reconsider when pivoting to another topic or when the context grows long; the options are compacting,
-  a subagent for work that runs without me, or a prompt for a new session when it needs to iterate with me
-  (a subagent only talks to me if I switch to it).
+  a subagent for work that runs without me, or a prompt for a new session when it needs to iterate with me.
 - Run subagents on Opus; use Sonnet for scoped web research and mechanical or narrow stages
 - Do not stop or interrupt a running agent midway without confirmation
 - Agents build only to check that their change compiles; the coordinator installs on devices once, after all of them are done.
