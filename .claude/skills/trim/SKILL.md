@@ -24,9 +24,7 @@ The repo's CLAUDE.md rules win where they're stricter; these are the defaults.
   Keep each doc's scope line true.
 - **Comments**: only non-obvious constraints and the why of side effects.
   Cut ones that narrate the code, repeat the name, or describe how it got here.
-- **Tests**: behavior, not implementation. Merge tests that differ only in data into one table-driven test,
-  drop ones a sibling already covers, loosen expectations pinned to incidental detail (exact wording, ordering that doesn't matter, fixture dates).
-  Never drop the only test of a behavior; a fix keeps its regression test.
+- **Tests**: follow the `reduce-tests` skill on the tests the range added or changed.
 - **Code**: run the `simplify` skill on the range for reuse, dead code, needless indirection and over-general helpers.
 - **Changelog**: user-observable lines only, one per piece of work, per the repo's release rules.
 
