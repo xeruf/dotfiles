@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Merge an Xcode String Catalog (.xcstrings) by key — a git merge driver; usage: --help."""
+import json
+import sys
+
+USAGE = """Usage: git-merge-xcstrings BASE OURS THEIRS
+
+A git merge driver for Xcode String Catalogs: merges the "strings" table key by key
+(a key only one side changed takes that side; a key both changed differently is a
+conflict) and writes the result to OURS in Xcode's own JSON layout.
+Exits 1 on a real conflict, leaving OURS untouched, so git marks the file unmerged.
+
+Enable it once per repo (or globally with --global):
+  git config merge.xcstrings.driver 'git-merge-xcstrings %O %A %B'
+  echo '*.xcstrings merge=xcstrings' >> .git/info/attributes
+"""
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def main(argv):
+    if len(argv) != 4 or argv[1] in ("-h", "--help"):
+        print(USAGE, end="")
+        return 0 if len(argv) == 2 else 2
+    base, ours, theirs = (load(p) for p in argv[1:])
+    b, o, t = base.get("strings", {}), ours.get("strings", {}), theirs.get("strings", {})
+    merged, conflicts = {}, []
+    for key in set(b) | set(o) | set(t):
+        vb, vo, vt = b.get(key), o.get(key), t.get(key)
+        if vo == vt or vt == vb:
+            value = vo
+        elif vo == vb:
+            value = vt
+        else:
+            conflicts.append(key)
+            continue
+        if value is not None:
+            merged[key] = value
+    if conflicts:
+        print("xcstrings conflict in keys: " + ", ".join(sorted(conflicts)[:10]), file=sys.stderr)
+        return 1
+    result = dict(ours)
+    result["strings"] = dict(sorted(merged.items()))
+    with open(argv[2], "w", encoding="utf-8") as f:
+        f.write(json.dumps(result, indent=2, ensure_ascii=False, separators=(",", " : ")) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
