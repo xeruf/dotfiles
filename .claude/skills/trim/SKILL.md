@@ -25,13 +25,14 @@ The repo's CLAUDE.md rules win where they're stricter; these are the defaults.
 - **Comments**: only non-obvious constraints and the why of side effects.
   Cut ones that narrate the code, repeat the name, or describe how it got here.
 - **Tests**: follow the `reduce-tests` skill on the tests the range added or changed.
-- **Code**: run the `simplify` skill on the range for reuse, dead code, needless indirection and over-general helpers.
+- **Code**: run the `simplify` skill on the range for reuse, dead code, needless indirection and over-general helpers;
+  small refactors that follow (merging near-copies, unifying what diverged) are part of the trim, not findings to report.
 - **Changelog**: user-observable lines only, one per piece of work, per the repo's release rules.
 
 ## Steps
 
 1. `git diff --stat <base>..HEAD`; read the added docs, comments and tests first, they bloat most.
-2. Show a short proposal: per file, what goes or merges and roughly `−lines`; anything that changes behavior is out of scope.
+2. Show a short proposal: per file, what goes or merges and roughly `−lines`; anything that changes behavior is out of scope; a refactor too large to land safely goes to the report.
    Proceed right away unless a cut removes a test or a doc rule the user wrote.
 3. Apply in small commits by kind (`docs:`, `test:`, `refactor:`), each green per the repo's gates (the touched tests, the build for code).
 4. Report the net lines removed per kind and what was kept on purpose.
