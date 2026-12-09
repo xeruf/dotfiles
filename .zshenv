@@ -20,7 +20,7 @@ export JOURNAL="$(eval "dirname $(grep -1 journals $XDG_CONFIG_HOME/jrnl/jrnl.ya
 	echo "$DATA/2-box/journal")"
 export_existing PROJECTS "$HOME/IT"
 export_existing STACKSPIN "$DATA/1-projects/stack/stackspin"
-export_existing INSTALEE_HOME "$HOME/projects/instalee" "$DATA/1-projects/1-personal/instalee"
+export_existing INSTALEE_HOME "$PROJECTS/instalee" "$HOME/projects/instalee" "$DATA/1-projects/1-personal/instalee"
 export_existing VOSK_MODELS "/mnt/data/projects/vosk/models"
 
 # backup
