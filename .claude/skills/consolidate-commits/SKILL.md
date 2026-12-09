@@ -16,9 +16,10 @@ A few extra commits cost nothing; when a group needs conflict surgery, reorderin
 One commit per thing a user or maintainer would name as one change:
 a feature with its fixups, follow-ups, tests and build fixes; two steps of one refactor, or a refactor and the feature it was for;
 a change and its revert drop out, what the revert kept folds into where it belongs.
-Read each member's body, not just its subject: a refinement that records a decision or pivot
-(dropping or reshaping what the feature first did) stays its own commit, or anchors its own few follow-ups.
-Aim for one commit per pivot, rarely more than two or three per feature.
+Read each member's body, not just its subject: a pivot (dropping, cutting back or reshaping what the feature first did; its `−` count is the tell)
+stays its own commit, or anchors its own few follow-ups.
+A refinement that only adds is no pivot, however much reasoning it carries: it folds in, its reasoning into the body.
+Aim for one commit per pivot, rarely more than two or three per candidate (one feature's run of commits; other candidates don't count).
 A standalone fix or feature stays, even small and near related work, as do docs-only and release commits;
 ask before touching merge commits or other authors' work.
 
@@ -27,11 +28,17 @@ A fixup that shares a file with a commit it would jump past stays split, `CHANGE
 `comm -12 <(git show --name-only --format= <fixup> | sort) <(git diff --name-only <target> <fixup>~ | sort)`.
 A merged commit's message follows the repo's convention, says what the change is as a whole, and keeps the members' body explanations that still hold.
 
+## What splits
+
+A quick look, not an audit: only a commit whose size or file list doesn't fit its subject gets a glance at its hunks.
+Unrelated work bundled in gets split off, a piece of a later or earlier change shifts into the commit it belongs to,
+only where it falls apart cleanly (whole files or self-contained hunks) and each part still builds; otherwise leave it.
+
 ## Proposal (show before rewriting)
 
-For every squash candidate, give the new commit's message in bold with the squashed commit's `+added −removed`,
-under it a code block with each commit to squash into it on its own line as `+a −r`, hash and message, aligned,
-then a plain line on why they are one change.
+For every candidate, each new commit's message in bold with its `+added −removed`,
+under it a code block with each commit squashed into it on its own line as `+a −r`, hash and message, aligned;
+after the candidate's last new commit, one plain line on why they group this way.
 Sort the candidates, in new order, under three confidence-tier headings:
 
 - 🟢 **Clear**: one change by the rules above.
@@ -39,15 +46,21 @@ Sort the candidates, in new order, under three confidence-tier headings:
   the why line names it.
 - ⚪ **Possible**: related work that could stand alone; applied only if the user picks it.
 
+A split or shift goes into the tier its confidence earns as ✂️ and the commit's message,
+with each part's message, files and `+a −r` in the code block and where it lands.
+
 ~~~markdown
 ### 🟢 Clear
-**feat: subscribe to any number of calendars, right in Dates** `+212 −31`
+**feat: A** `+60 −5`
 ```
-+120  −4  1b26274b feat: subscribe to any calendar in Dates
- +85 −25  c12cb67b feat: keep several calendar subscriptions per account
-  +7  −2  14edab58 feat: calendars show their host, and the link field clears and adds with icons
++50 −0  aaaaaaa feat: A
++10 −5  bbbbbbb fix: A
 ```
-The first adds one subscription, the later ones allow several and show each one's host.
+**feat: A reshaped** `+8 −6`
+```
+ +8 −6  ccccccc feat: A reshaped
+```
+Why these group this way.
 ~~~
 
 End with `Clear: 58 → 44; with Likely: → 38; with Possible: → 35.`
@@ -59,6 +72,7 @@ A plain yes applies Clear and Likely.
 2. `GIT_SEQUENCE_EDITOR="cp <todo>" git rebase -i <base>` with `pick`/`fixup` lines and `exec git commit --amend -F <msg>` after each group.
    For the rebase only, `.git/info/attributes` gets `CHANGELOG.md merge=union` and `*.xcstrings merge=xcstrings`
    (`git-merge-xcstrings --help` sets up the driver); remove both lines afterwards.
+   A split stops on `edit`: `git reset HEAD~`, then commit the parts by path or hunk; a shift is a split whose part is a `fixup`.
    Optional, if `git revise` is installed: `git revise -i -e <base>` does the same in memory with the messages in the todo,
    faster and without touching the worktree, but it runs no `exec`, uses no merge drivers and prompts on any conflict.
 3. `git diff consolidate-backup HEAD` must be empty; drop duplicate changelog lines in the commit that first has them.
