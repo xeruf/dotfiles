@@ -20,7 +20,9 @@
   a subagent for work that runs without me, or a prompt for a new session when it needs to iterate with me.
 - Run subagents on Opus; use Sonnet for scoped web research and mechanical or narrow stages
 - Do not stop or interrupt a running agent midway without confirmation
-- Agents build only to check that their change compiles; the coordinator installs on devices once, after all of them are done.
+- Agents run light checks only: one compile of their change and the test suites it touches.
+  The heavy gates (other platforms' builds such as Android, the full check script, device installs)
+  run once, by the coordinator, after all agents are done and their work is consolidated; say so in each agent's brief.
 - Unless clearly instructed to use agents right away,
   before launching agents, read `~/.claude/state/rate-limits.json`
   (the statusline's snapshot; `at` is its epoch, `used_percentage` / `resets_at` per window):
