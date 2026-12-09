@@ -32,18 +32,25 @@ says what the change is as a whole, not its history, and keeps the members' body
 
 ## Proposal (show before rewriting)
 
-Only merged commits, in new order; under each, its members:
+Only merged commits, sorted into three tiers by confidence; within a tier, in new order; under each group, its members:
+
+- **Clear**: fixups, follow-ups, tests or build fixes of a feature from the same range, so one change by the rules above.
+- **Likely**: one change by the rules, but with a judgment call: a revert dropping out, a commit moved earlier,
+  a member whose link to the feature you inferred from its diff rather than its message.
+- **Possible**: related work that could stand alone (two features reshaping one screen, sibling features of one area);
+  proposed, never applied unless the user picks it.
 
 ```
+Clear
 feat: subscribe to any number of calendars, right in Dates
   1b26274b feat: subscribe to any calendar in Dates
   c12cb67b feat: keep several calendar subscriptions per account
   14edab58 feat: calendars show their host, and the link field clears and adds with icons
 ```
 
-Then one line: `58 → 35 commits; the other 23 stay as they are.`
-Name any judgment call (a revert dropping out, a commit moved earlier) in a sentence under its group.
-Rewrite only after the user agrees.
+Under every group, one sentence on why its members are one change (what the later ones do to the first);
+for Likely and Possible, also the judgment call.Then one line per tier boundary: `Clear: 58 → 44; with Likely: → 38; with Possible: → 35.`
+Rewrite only the tiers the user agrees to; Clear and Likely by default when they just say yes.
 
 ## Rewrite
 
