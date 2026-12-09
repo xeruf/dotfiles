@@ -12,6 +12,9 @@
 # agents
 - Offload work that would bloat your context: a fresh agent when a brief suffices, a fork when it needs our conversation.
   Do small or tightly coupled work inline.
+  Reconsider when pivoting to another topic or when the context grows long; the options are compacting,
+  a subagent for work that runs without me, or a prompt for a new session when it needs to iterate with me
+  (a subagent only talks to me if I switch to it).
 - Run subagents on Opus; use Sonnet for scoped web research and mechanical or narrow stages
 - Do not stop or interrupt a running agent midway without confirmation
 - Agents build only to check that their change compiles; the coordinator installs on devices once, after all of them are done.
