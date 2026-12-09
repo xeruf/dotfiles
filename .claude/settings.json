@@ -98,6 +98,15 @@
             "command": "f=\"$HOME/.config/iterm2/cc-status\"; [ -x \"$f\" ] && exec \"$f\"; exit 0"
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/seed-claude-md.sh"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -144,13 +153,19 @@
   "worktree": {
     "baseRef": "head"
   },
+  "enableWorkflows": true,
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh",
     "refreshInterval": 200
   },
   "enabledPlugins": {
-    "keep-awake@claude-community": true
+    "keep-awake@claude-keep-awake": true,
+    "europarecht-kompass@claude-fuer-deutsches-recht": false,
+    "fachanwalt-handels-gesellschaftsrecht@claude-fuer-deutsches-recht": false,
+    "fachanwalt-insolvenz-sanierungsrecht@claude-fuer-deutsches-recht": false,
+    "forschungszulage-antragstellung@claude-fuer-deutsches-recht": false,
+    "steuerrecht-anwalt-und-berater@claude-fuer-deutsches-recht": false
   },
   "extraKnownMarketplaces": {
     "claude-community": {
@@ -158,6 +173,20 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-community"
       }
+    },
+    "claude-keep-awake": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/tj/IT/claude/claude-keep-awake"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",
