@@ -35,10 +35,12 @@ Proceed right away; stop only for a branch that would rewrite or discard someone
 1. Fetch, list the branches with `git log main..origin/<b>`, show the proposal.
 2. Per branch, in whatever order lands most smoothly: rebase/merge, verify, fix or set aside, land on main, delete branch and worktree.
 3. Continue the unfinished work found, each as its own atomic commits, verified like a branch.
-4. Release prep: revise `## Unreleased` in `CHANGELOG.md` against what landed (user-observable only, per the repo's release doc),
+4. Trim: where what landed adds roughly 400+ lines or new docs, plans or test files, offer the `trim` skill on it
+   (or on everything since the last tag, if a release follows); run it once the user agrees.
+5. Release prep: revise `## Unreleased` in `CHANGELOG.md` against what landed (user-observable only, per the repo's release doc),
    and propose a version by its rules, without bumping it.
-5. Report, release-ready:
+6. Report, release-ready:
    - one line per branch: landed (rebased/merged), fixed and landed, or left, and why;
-   - what was continued, and what was found but left for a decision;
+   - what was continued, what was trimmed, and what was found but left for a decision;
    - the revised changelog section and the proposed version with its reason;
    - what still needs the user's eyes or a real device.
