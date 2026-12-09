@@ -5,61 +5,53 @@ description: Propose and carry out squashing a branch's history into fewer cohes
 
 # Consolidate commits
 
-## Range
-
-- Since the last tag (`git describe --tags --abbrev=0`) up to `HEAD`: the history after a release is the user's to reshape, force-push included.
-- No tag: only the unpushed commits (`@{upstream}..HEAD`); pushed history stays.
-- Wait for running agents or sessions that commit to this branch to finish first; never rewrite under them.
+**Range**: since the last tag (`git describe --tags --abbrev=0`), force-push included; without a tag only `@{upstream}..HEAD`.
+Wait for agents or sessions committing to this branch to finish first.
 
 ## What merges
 
 One commit per thing a user or maintainer would name as one change:
+a feature with its fixups, follow-ups, tests and build fixes; two steps of one refactor, or a refactor and the feature it was for;
+a change and its revert drop out, what the revert kept folds into where it belongs.
+In a long chain, a refinement that records a decision or pivot (dropping or reshaping what the feature first did, for a reason worth finding in `git log`)
+stays its own commit, or anchors a smaller group of its own follow-ups; only mechanical fixups fold into the feature.
+A standalone fix or feature stays, even small and near related work, as do docs-only and release commits;
+ask before touching merge commits or other authors' work.
 
-- A feature with its fixups, wording and layout follow-ups, its tests and its build fixes (an Android or CI fix for it).
-- A change and its revert: both drop out; what the revert kept folds into the commit it belongs to.
-- Two steps of one refactor, or a refactor and the feature it was made for.
-
-What stays its own commit:
-
-- A fix or feature that stands alone, even if small and near related work.
-- Commits from someone else's topic that just sit between, docs-only commits, release commits.
-- Merge commits and anything whose author isn't the user or an agent of theirs: ask first.
-
-A merged commit sits at the position of its **last** member, so everything it depends on is already below it;
-move it earlier only when nothing in between depends on it.
-Its message follows the repo's convention (Conventional Commits, product wording for `feat`/`fix`),
-says what the change is as a whole, not its history, and keeps the members' body explanations that still hold.
+A merged commit sits at its **last** member's position, earlier only when nothing in between depends on it.
+Its message follows the repo's convention, says what the change is as a whole, and keeps the members' body explanations that still hold.
 
 ## Proposal (show before rewriting)
 
-Only merged commits, sorted into three tiers by confidence; within a tier, in new order; under each group, its members:
+For every squash candidate, give the new commit's message in bold with the squashed commit's `+added −removed`,
+under it a code block with each commit to squash into it on its own line as `+a −r`, hash and message, aligned,
+then a plain line on why they are one change.
+Sort the candidates, in new order, under three confidence-tier headings:
 
-- **Clear**: fixups, follow-ups, tests or build fixes of a feature from the same range, so one change by the rules above.
-- **Likely**: one change by the rules, but with a judgment call: a revert dropping out, a commit moved earlier,
-  a member whose link to the feature you inferred from its diff rather than its message.
-- **Possible**: related work that could stand alone (two features reshaping one screen, sibling features of one area);
-  proposed, never applied unless the user picks it.
+- 🟢 **Clear**: one change by the rules above.
+- 🟡 **Likely**: one change, with a judgment call (a revert dropping out, a group moved earlier, a link inferred from the diff);
+  the why line names it.
+- ⚪ **Possible**: related work that could stand alone; applied only if the user picks it.
 
+~~~markdown
+### 🟢 Clear
+**feat: subscribe to any number of calendars, right in Dates** `+212 −31`
 ```
-Clear
-feat: subscribe to any number of calendars, right in Dates
-  1b26274b feat: subscribe to any calendar in Dates
-  c12cb67b feat: keep several calendar subscriptions per account
-  14edab58 feat: calendars show their host, and the link field clears and adds with icons
++120  −4  1b26274b feat: subscribe to any calendar in Dates
+ +85 −25  c12cb67b feat: keep several calendar subscriptions per account
+  +7  −2  14edab58 feat: calendars show their host, and the link field clears and adds with icons
 ```
+The first adds one subscription, the later ones allow several and show each one's host.
+~~~
 
-Under every group, one sentence on why its members are one change (what the later ones do to the first);
-for Likely and Possible, also the judgment call.Then one line per tier boundary: `Clear: 58 → 44; with Likely: → 38; with Possible: → 35.`
-Rewrite only the tiers the user agrees to; Clear and Likely by default when they just say yes.
+End with `Clear: 58 → 44; with Likely: → 38; with Possible: → 35.`
+A plain yes applies Clear and Likely.
 
 ## Rewrite
 
 1. `git branch backup/consolidate-<date> HEAD`.
-2. Rebuild from the range's base by cherry-picking in the new order,
-   `--no-commit` for each group's members, then one commit with the new message (keep the original author and the first member's date).
-   Resolve conflicts in generated files (String Catalogs, lockfiles) by key or by regenerating, not by hand-merging text.
-3. `git diff backup/consolidate-<date> HEAD` must be empty: same tree, only the history changed.
-4. Check every merged commit is green on its own (`git checkout <sha>` in a scratch worktree, the repo's build gate and touched tests);
-   unchanged commits keep their diff and need no rebuild. Follow the repo's resource rules (low priority, no simulator) if it has them.
-5. Force-push with `--force-with-lease` only when the range includes pushed commits and the user said so;
-   delete the backup branch once the push is confirmed.
+2. Cherry-pick from the base in the new order, `--no-commit` per group, then one commit (first member's author and date).
+   Resolve generated files (String Catalogs, lockfiles) by key or regeneration.
+3. `git diff backup/consolidate-<date> HEAD` must be empty.
+4. Build and run the touched tests on each merged commit in a scratch worktree, under the repo's resource rules.
+5. Force-push with `--force-with-lease` only if pushed commits changed and the user agreed; then delete the backup.
