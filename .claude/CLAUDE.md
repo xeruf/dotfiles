@@ -5,6 +5,9 @@
 - Commit only the files you changed, and leave the rest of the tree alone unless your work relates to it. `git commit --only -- <paths>` commits just those paths, each whole;
   a file the status already showed modified before your edit needs only your hunks staged.
 - Never wrap up with uncommitted work: commit it even when untested (say so in the subject, e.g. `wip:`).
+- While we refine one change over several rounds, amend its unpushed commit instead of adding one per tweak.
+- Conventional Commit types only where a repo's CLAUDE.md asks for them; elsewhere (dotfiles, docs and config repos)
+  a subject starts with the path or tool it changes (`claude/<skill>:`, `scripts/<name>:`, `zsh:`).
 - A separate worktree only where work would touch the same files; otherwise agents share the main checkout,
   and builds (`xsim`, `xdevice`) run there after committing.
 - Bring a branch of a few commits in by rebasing it onto the target, not with a merge commit;
