@@ -11,7 +11,7 @@ Everything else makes small changes expensive and hides the tests that matter.
 ## What earns a test
 
 - Behavior a user or caller relies on: without it they can't do what they came for.
-- A fix's regression for real breakage: the case that was broken, once.
+- A fix's regression for real breakage: the case that was broken, once, seen failing without the fix.
 - A rule with real logic (branching, computation, state) — one representative case per branch, plus a boundary only where an off-by-one is plausible.
 
 ## What doesn't
