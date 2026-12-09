@@ -168,16 +168,10 @@
     "steuerrecht-anwalt-und-berater@claude-fuer-deutsches-recht": false
   },
   "extraKnownMarketplaces": {
-    "claude-community": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-community"
-      }
-    },
     "claude-keep-awake": {
       "source": {
-        "source": "directory",
-        "path": "/Users/tj/IT/claude/claude-keep-awake"
+        "source": "github",
+        "repo": "AxGord/claude-keep-awake"
       }
     }
   },
