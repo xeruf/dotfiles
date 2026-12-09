@@ -5,17 +5,19 @@ description: Decide which tests a change earns and cut the ones that pin configu
 
 # Reduce tests
 
-A test is worth its upkeep when breaking it means a user or caller would notice.
+A test is worth its upkeep when breaking it means a user or caller would be stuck.
 Everything else makes small changes expensive and hides the tests that matter.
 
 ## What earns a test
 
-- Behavior a user or caller relies on: an outcome they would notice going wrong.
-- A fix's regression: the case that was broken, once.
+- Behavior a user or caller relies on: without it they can't do what they came for.
+- A fix's regression for real breakage: the case that was broken, once.
 - A rule with real logic (branching, computation, state) — one representative case per branch, plus a boundary only where an off-by-one is plausible.
 
 ## What doesn't
 
+- **Polish and convenience**: nicer ordering, highlighting, smart defaults, what shows first.
+  If it stopped working nobody would really mind, and it doesn't shift by accident.
 - **Configuration and data restated as expectations**: hours, thresholds, counts, labels, lists, catalogs, orderings, fixtures.
   If the test changes whenever the data does, it checks the data against itself; test the rule that reads it, once.
 - **Visual, layout and wording details**: what something looks like or says, unless the exact text is a contract with a machine.
