@@ -7,15 +7,18 @@ description: Decide which tests a change earns and cut the ones that pin configu
 
 A test is worth its upkeep when breaking it means a user or caller would be stuck.
 Everything else makes small changes expensive and hides the tests that matter.
+Cut drastically: when unsure, the test goes.
 
 ## What earns a test
 
 - Behavior a user or caller relies on: without it they can't do what they came for.
-- A fix's regression for real breakage: the case that was broken, once, seen failing without the fix.
+- A fix's regression for breakage that would leave a user stuck again: the case that was broken, once, seen failing without the fix.
 - A rule with real logic (branching, computation, state) — one representative case per branch, plus a boundary only where an off-by-one is plausible.
 
 ## What doesn't
 
+- **Oddly specific edge cases**: a user is very unlikely to get there, and little is lost if it breaks
+  (closing a sheet while its request is still running shows no error). Goes even when it is a fix's regression or the only test of it.
 - **Polish and convenience**: nicer ordering, highlighting, smart defaults, what shows first.
   If it stopped working nobody would really mind, and it doesn't shift by accident.
 - **Configuration and data restated as expectations**: hours, thresholds, counts, labels, lists, catalogs, orderings, fixtures.
@@ -38,5 +41,5 @@ If adjusting one value breaks many, those tests pinned detail: cut them down to 
 1. List the tests in scope and name, per test, the behavior it guards in one line; a test that has none goes.
 2. Merge tests that differ only in data; delete what a sibling covers; loosen expectations pinned to incidental detail
    (exact text, order that doesn't matter, fixture values) to the property that matters.
-3. Never remove the only test of a behavior, and keep a fix's regression test.
+3. Keep the only test of a behavior that earns one under "What earns a test".
 4. Delete fixtures and helpers left unused; run the touched suites; report `−lines` and what was kept and why.
