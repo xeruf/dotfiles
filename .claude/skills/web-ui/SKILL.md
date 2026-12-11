@@ -23,8 +23,15 @@ Spend design effort on what makes the product distinct; everything else comes fr
 - Add a switch only for a concrete product reason (e.g. long reading or image work where people want it
   to differ from the OS). Then: a labelled System / Light / Dark choice in settings, `System` as default —
   not an icon that cycles.
-- **Dark is black**, as on iOS: pure-black base for OLED, raised surfaces slightly grey so layering stays visible.
-  Override the kit's dark tokens (shadcn names shown):
+- **Dark depends on how long people stay.**
+  - **Apps and web apps used for long stretches** (native, tools people work in all day): black, as on iOS —
+    pure-black base for OLED, raised surfaces slightly grey so layering stays visible.
+  - **Websites** (landing, marketing, docs, short visits): no pure black and no pure white.
+    Use a dark base with a hint of the brand hue (around `oklch(0.16 0.01 <hue>)`), slightly lighter surfaces,
+    and off-white text (`oklch(0.96 0.005 <hue>)`). The light theme likewise uses a faint tint rather than plain `#fff`.
+  - A product with both (a landing page in front of an app) themes each part by this rule.
+
+  Black for apps — override the kit's dark tokens (shadcn names shown):
 
   ```css
   .dark {
@@ -37,6 +44,16 @@ Spend design effort on what makes the product distinct; everything else comes fr
   ```
 
   No separate "OLED" option.
+
+## Websites and landing pages
+
+The kit's restraint suits app screens, not a page that must hold attention for its first seconds.
+A landing page is product-specific by definition — spend design effort there:
+- A clear visual lead: one strong hero (headline, a short promise, the primary action, an image or live product preview), not a stack of equal cards.
+- Guide the eye: one primary action per section, progressive reveal, visual rhythm between sections — not a manual of text blocks.
+- Motion with a purpose: subtle entrance and scroll-reveal animations, a looping product demo or animated illustration;
+  always honour `prefers-reduced-motion`.
+- Still built from the kit's tokens and components, so the step from the landing page into the app feels like one product.
 
 ## Deviating
 
