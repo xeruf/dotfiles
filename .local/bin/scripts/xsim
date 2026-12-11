@@ -14,7 +14,7 @@ that app's bundle id. Builds go to .build/xcode.noindex (Spotlight skips it).
   --no-build    reinstall the last build, skip generating and building
   --release     the Release configuration (default: Debug)
   --clean       uninstall first, so the app starts with no data
-  --shot FILE   screenshot once the app has drawn
+  --shot FILE   screenshot of the lit internal screen once the app has drawn
   --scheme S    another scheme than the project's name
   -h, --help    this text
 
@@ -123,6 +123,8 @@ if [ -n "$SHOT" ]; then
   # screenshot catches the splash instead of the screen under test.
   sleep 3
   mkdir -p "$(dirname "$SHOT")"
-  xcrun simctl io "$UDID" screenshot "$SHOT" >/dev/null 2>&1
+  # why: a foldable has two internal screens, and the default can be the dark cover;
+  # `internal` matches both, and simctl then takes the powered one.
+  xcrun simctl io "$UDID" screenshot --display=internal "$SHOT" >/dev/null 2>&1
   echo "Screenshot: $SHOT"
 fi
