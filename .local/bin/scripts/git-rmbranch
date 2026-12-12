@@ -1,10 +1,14 @@
 #!/bin/sh
-# Remove the given branch locally and remotely.
+# Remove the given branches locally and from the remote they push to.
 # Without argument delete the current branch after switching to the default branch.
-branch=${1:-$(git curbranch)}
-echo "${@:-$branch}" | sed 's/\([^ ]\+\)/\1@{push}/g' |
-  xargs git rev-parse --abbrev-ref --revs-only | sed 's/\// /' |
-  xargs -L 1 --no-run-if-empty git push -d
-test -n "$1" || git checkout main || git checkout master ||
-  git checkout $(cat "$(git rev-parse --git-path refs/remotes/origin/HEAD)" | sed 's|.*/||')
-git branch -D "${@:-$branch}"
+if test $# -eq 0; then
+  set -- "$(git curbranch)"
+  git checkout main || git checkout master ||
+    git checkout "$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^[^/]*/||')"
+fi
+for branch; do
+  push=$(git rev-parse --abbrev-ref --revs-only "$branch@{push}" 2>/dev/null) &&
+    git rev-parse -q --verify "refs/remotes/$push" >/dev/null &&
+    git push -d "${push%%/*}" "${push#*/}"
+done
+git branch -D "$@"
