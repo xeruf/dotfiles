@@ -20,31 +20,34 @@ Take an established kit as is; spend design effort only where the product is dis
 
 ## Theme
 
-Which kind of product decides it:
+**Follow the system appearance, with no switch** (mode-watcher in Svelte, default `system`).
+Apple's HIG advises against app-specific appearance settings; following the OS is enough almost always.
 
-- **Pages and short-use apps** (landing, marketing, docs, occasional tools): follow the system appearance,
-  no setting. The kit's dark theme as is — it is already off-black with off-white text.
-- **Apps used at night or for long stretches** (messaging, feeds, reading, work tools): a theme setting,
-  since nothing in the OS signals an OLED screen or a wish for black.
-  - Appearance: System / Light / Dark, default System.
-  - Dark style: Dim (the kit's dark) / Black, applied whenever dark is active — so System still follows the OS.
-  - Black: pure-black base; raised surfaces stay grey so layering shows; text softened, because full white
-    on black blooms during long reading. Only the base is fixed; the rest are starting points —
-    keep the steps between surfaces, adjust to the palette:
+The dark theme depends on the product:
 
-    ```css
-    .dark[data-dark-style="black"] {
-      --background: oklch(0 0 0);
-      --card: oklch(0.17 0 0);
-      --popover: oklch(0.2 0 0);
-      --muted: oklch(0.2 0 0);
-      --border: oklch(0.27 0 0);
-      --foreground: oklch(0.93 0 0);
-    }
-    ```
+- **Pages and short-use apps** (landing, marketing, docs, occasional tools): the kit's dark theme as is —
+  already off-black with off-white text.
+- **Apps used at night or for long stretches** (messaging, feeds, reading, work tools): black is *the* dark theme,
+  as on iOS — no Dim/Black choice. Pure-black base; raised surfaces stay grey so layering shows; text softened,
+  because full white on black blooms during long reading. Only the base is fixed; the rest are starting points —
+  keep the steps between surfaces, adjust to the palette:
 
-  - mode-watcher persists the appearance; persist the dark style the same way and set it on `<html>`
-    before first paint, so the page never flashes the wrong theme.
+  ```css
+  .dark {
+    --background: oklch(0 0 0);
+    --card: oklch(0.17 0 0);
+    --popover: oklch(0.2 0 0);
+    --muted: oklch(0.2 0 0);
+    --border: oklch(0.27 0 0);
+    --foreground: oklch(0.93 0 0);
+  }
+  ```
+
+A switch (System / Light / Dark in settings, default System — never a cycling icon) only with a concrete reason:
+- an app people want dark all day regardless of the OS (media, night-shift or monitoring tools);
+- a web app people spend long in, since some browsers (notably on Linux) don't pass the system scheme through.
+
+Native apps (Flutter, SwiftUI) follow the same rules with the platform's own theme mode.
 
 ## Motion and pages
 
