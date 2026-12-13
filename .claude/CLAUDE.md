@@ -45,6 +45,8 @@
 - Generic personal tooling lives in the dotfiles' `~/.local/bin/scripts` (public: no vault paths or key names);
   a repo keeps only scripts CI or a release calls, or that are truly specific to it — no one-line wrappers.
   `x` prefix = Xcode/iOS helpers (`xsim`, `xdevice`); release docs stay about releases, not personal tooling.
+- Wait on a background job by its completion notice, or by its PID (`kill -0 $pid`);
+  never loop on `pgrep -f <pattern>`, which matches the waiting shell itself (bracket one letter, `[p]acks.py`, if a pattern is unavoidable).
 - **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
 
 # memory
