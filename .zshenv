@@ -119,7 +119,9 @@ export PATH="$BIN/scripts:$BIN:$RBENV_ROOT/shims:$PATH:$XDG_CONFIG_HOME/emacs/bi
 case "$(uname)" in
 (Darwin)
 	export EDITOR=nvim
-	export ALTERNATE_EDITOR=nvim;;
+	export ALTERNATE_EDITOR=nvim
+	# Claude Code has no per-device user settings file; the env var is the per-OS switch
+	export CLAUDE_CODE_DISABLE_ARTIFACT=1;;
 (*)
 	export ALTERNATE_EDITOR="$(
 		if command -v nvim >/dev/null
