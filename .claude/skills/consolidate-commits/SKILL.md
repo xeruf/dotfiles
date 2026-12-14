@@ -41,7 +41,11 @@ under it a code block with each commit squashed into it on its own line as `+a �
 after the candidate's last new commit, one plain line on why they group this way.
 Sort the candidates, in new order, under three confidence-tier headings:
 
-- 🟢 **Clear**: one change by the rules above.
+- 🟢 **Clear**: one change by the rules above, whose follow-ups only correct or finish the target's own work:
+  a wording, a missed spot, a doc or changelog line, the other half of a pair the target already names.
+  A group is no more than Likely when a member's subject states a rule of its own rather than mending the target's,
+  when it takes part of a run whose other members stay split (one platform's half folded, the other's left out),
+  or when a later commit outside the group undoes or reshapes what a member added (a limit added, then dropped).
 - 🟡 **Likely**: one change, with a judgment call (a revert dropping out, a fixup moved far, a link inferred from the diff);
   the why line names it.
 - ⚪ **Possible**: related work that could stand alone; applied only if the user picks it.
