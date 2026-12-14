@@ -13,9 +13,12 @@ A few extra commits cost nothing; when a group needs conflict surgery, reorderin
 
 ## What merges
 
-One commit per thing a user or maintainer would name as one change:
-a feature with its fixups, follow-ups, tests and build fixes; two steps of one refactor, or a refactor and the feature it was for;
-a change and its revert drop out, what the revert kept folds into where it belongs.
+A commit folds into another only where it mends that commit's own work: a fixup, a build fix, a missed spot, its tests.
+It shares a file with its target; one that touches none of the target's files is a building block, and stays
+(`comm -12 <(git show --name-only --format= <fixup> | sort) <(git show --name-only --format= <target> | sort)` is not empty).
+A commit whose subject still says something on its own — a change a maintainer would name — stays, however close it sits to related work:
+a refactor and the feature it was for, a model and its view, two steps of one feature each keep their commit.
+A change and its revert drop out, what the revert kept folds into where it belongs.
 Read each member's body, not just its subject: a pivot (dropping, cutting back or reshaping what the feature first did; its `−` count is the tell)
 stays its own commit, or anchors its own few follow-ups.
 A refinement that only adds is no pivot, however much reasoning it carries: it folds in, its reasoning into the body.
@@ -34,7 +37,15 @@ A quick look, not an audit: only a commit whose size or file list doesn't fit it
 Unrelated work bundled in gets split off, a piece of a later or earlier change shifts into the commit it belongs to,
 only where it falls apart cleanly (whole files or self-contained hunks) and each part still builds; otherwise leave it.
 
+## Reword
+
+The rewrite touches every message anyway, so a subject breaking the repo's convention gets fixed in the same pass, its code untouched:
+a type the repo's CLAUDE.md reserves for something else (`chore` on product code, `feat` for an improvement where the repo has `enhance`),
+or a scope other than the one the same area uses elsewhere.
+
 ## Proposal (show before rewriting)
+
+With fewer than three Clear folds and nothing to reword, say so in a line or two instead of the tiered proposal.
 
 For every candidate, each new commit's message in bold with its `+added −removed`,
 under it a code block with each commit squashed into it on its own line as `+a −r`, hash and message, aligned;
@@ -50,6 +61,7 @@ Sort the candidates, in new order, under three confidence-tier headings:
   the why line names it.
 - ⚪ **Possible**: related work that could stand alone; applied only if the user picks it.
 
+Rewordings go under their own heading, 🔤 **Reword**, one `old → new` subject per line.
 A split or shift goes into the tier its confidence earns as ✂️ and the commit's message,
 with each part's message, files and `+a −r` in the code block and where it lands.
 
@@ -77,6 +89,8 @@ A plain yes applies Clear and Likely.
    For the rebase only, `.git/info/attributes` gets `CHANGELOG.md merge=union` and `*.xcstrings merge=xcstrings`
    (`git-merge-xcstrings --help` sets up the driver); remove both lines afterwards.
    A split stops on `edit`: `git reset HEAD~`, then commit the parts by path or hunk; a shift is a split whose part is a `fixup`.
+   A reword is one more `exec`: `git log -1 --format=%B | sed '1s/^chore(x)/feat(x)/' | git commit --amend -q -F -`.
+   Run the rebase as `git -c rerere.enabled=false rebase …`: with rerere on, an `exec` that amends can find `MERGE_RR.lock` taken and stop.
    Optional, if `git revise` is installed: `git revise -i -e <base>` does the same in memory with the messages in the todo,
    faster and without touching the worktree, but it runs no `exec`, uses no merge drivers and prompts on any conflict.
 3. `git diff consolidate-backup HEAD` must be empty; drop duplicate changelog lines in the commit that first has them.
