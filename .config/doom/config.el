@@ -1344,6 +1344,14 @@ This is 0.3 red + 0.59 green + 0.11 blue and always between 0 and 255."
         mu4e-use-fancy-chars t
         mu4e-get-mail-command "mbsync -a")
 
+  ;; Show the Date header in the local time zone and locale format (LC_TIME), plus elapsed time,
+  ;; instead of the sender's raw header
+  (setq gnus-article-date-headers '(user-defined)
+        gnus-article-time-format
+        (lambda (time)
+          (concat "Date: " (format-time-string "%c" time)
+                  " (" (article-lapsed-string time 1) ")")))
+
   (add-hook 'mu4e-compose-pre-send-hook
             (lambda ()
               (setq buffer-undo-list nil))) ; Clear undo history to prevent primitive-undo errors
