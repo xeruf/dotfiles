@@ -1,0 +1,4 @@
+#!/bin/sh -e
+# Force-kill the focused Sway window's process (SIGKILL, unlike sway's `kill`)
+pid=$(swaymsg -t get_tree | jq -r '.. | objects | select(.focused == true and .pid != null) | .pid' | head -n1)
+[ -n "$pid" ] && kill -9 "$pid"
