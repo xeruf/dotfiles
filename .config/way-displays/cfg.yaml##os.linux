@@ -85,6 +85,10 @@ TRANSFORM:
 #LAPTOP_DISPLAY_PREFIX: 'eDP'
 
 
+# Restart the Manjaro Sway help overlay after display changes. nwg-wrapper keeps
+# its layer surface on the old output when way-displays re-adds a display.
+CALLBACK_CMD: 'notify-send "way-displays ${CALLBACK_LEVEL}" "${CALLBACK_MSG}"; $HOME/.local/bin/scripts/sway-help-refresh'
+
 # One of: ERROR, WARNING, INFO (default), DEBUG
 LOG_THRESHOLD: DEBUG
 

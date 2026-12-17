@@ -1,0 +1,6 @@
+#!/bin/sh -e
+# Serialize restarts of the Manjaro Sway help overlay triggered by way-displays.
+# Overlapping callbacks would race and leave duplicate nwg-wrapper instances.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/sway-help-refresh.lock"
+flock 9
+/usr/share/sway/scripts/help.sh 9>&-
