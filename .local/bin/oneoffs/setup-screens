@@ -1,9 +1,10 @@
+#!/bin/sh
 # Reconfigure two side-by-side 4k and FHD displays via xrandr
 k4=$(xrandr | grep -1 '   3840' | grep ' connected ' | cut -d' ' -f1)
 k2=$(xrandr | grep -1 '   1920' | grep ' connected ' | cut -d' ' -f1)
 
 #xrandr --output $dp --auto --output $hdmi --mode 1680x1050 --scale 2x2 --right-of $dp && xrandr --output $hdmi --mode 1920x1080
-if test "$1" == "left"
+if test "$1" = "left"
 then xrandr --output $k2 --auto --scale 2x2 --pos 0x0 --output $k4 --auto --scale 1x1 --pos 3841x0
 else xrandr --output $k4 --auto --scale 1x1 --pos 0x0 --output $k2 --auto --scale 2x2 --mode 1920x1080 --pos 3841x0
 fi

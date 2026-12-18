@@ -103,7 +103,6 @@ export TASKDATA="$XDG_DATA_HOME"/task
 
 ## zsh dirs
 export ZDOTDIR="$XDG_CONFIG_HOME"/zsh
-export ZSH="$XDG_DATA_HOME"/zsh/oh-my-zsh
 export HISTFILE="$XDG_STATE_HOME"/zsh/history
 export CONFIG_ZSH="$XDG_CONFIG_HOME"/zsh
 export CONFIG_SHELLS="$XDG_CONFIG_HOME"/shell
@@ -114,6 +113,7 @@ BIN="$HOME/.local/bin"
 test -d "$XDG_DATA_HOME/gem/ruby" &&
 	ruby_bins="$(ls -d $XDG_DATA_HOME/gem/ruby/*/bin 2>/dev/null | head -1):"
 export PATH="$BIN/scripts:$BIN:$RBENV_ROOT/shims:$PATH:$XDG_CONFIG_HOME/emacs/bin:$N_PREFIX:$GOPATH/bin:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/emulator:$CARGO_HOME/bin:$KREW_ROOT/bin:${ruby_bins}$HOME/.rvm/bin"
+test "$(uname)" = Linux && export PATH="$PATH:$BIN/linux"
 # /opt/homebrew/opt/coreutils/libexec/gnubin for gnu override of BSD tools
 
 case "$(uname)" in

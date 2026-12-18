@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""
+nostr-whitelist-extractor
+
+Extracts Nostr identifiers (npub, NIP-05, hex pubkeys) from arbitrary text
+and outputs a rnostr-ready TOML pubkey_whitelist.
+
+Usage:
+  echo "some text" | nostr-whitelist-extractor
+  nostr-whitelist-extractor input.txt
+  nostr-whitelist-extractor -  (read from stdin)
+
+Options:
+  --no-resolve   Skip NIP-05 resolution (no network requests)
+  -o FILE        Write TOML output to file instead of stdout
+"""
+
+import sys
+import re
+import json
+import urllib.request
+import urllib.error
+
+# ── bech32 decoder (no dependencies) ──────────────────────────────────────────
+CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+def _bech32_polymod(values):
+    GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3]
+    chk = 1
+    for v in values:
+        b = chk >> 25
+        chk = (chk & 0x1ffffff) << 5 ^ v
+        for i in range(5):
+            chk ^= GEN[i] if ((b >> i) & 1) else 0
+    return chk
+
+def _bech32_hrp_expand(hrp):
+    return [ord(x) >> 5 for x in hrp] + [0] + [ord(x) & 31 for x in hrp]
+
+def _bech32_verify_checksum(hrp, data):
+    return _bech32_polymod(_bech32_hrp_expand(hrp) + list(data)) == 1
+
+def bech32_decode(bech):
+    bech = bech.lower()
+    if len(bech) > 200:
+        return None, None
+    sep = bech.rfind("1")
+    if sep < 1 or sep + 7 > len(bech):
+        return None, None
+    hrp = bech[:sep]
+    data = []
+    for c in bech[sep + 1:]:
+        d = CHARSET.find(c)
+        if d < 0:
+            return None, None
+        data.append(d)
+    if not _bech32_verify_checksum(hrp, data):
+        return None, None
+    return hrp, data[:-6]
+
+def convertbits(data, frombits, tobits, pad=True):
+    acc = 0; bits = 0; ret = []; maxv = (1 << tobits) - 1
+    for value in data:
+        acc = ((acc << frombits) | value) & 0xFFFFFF
+        bits += frombits
+        while bits >= tobits:
+            bits -= tobits
+            ret.append((acc >> bits) & maxv)
+    if pad:
+        if bits:
+            ret.append((acc << (tobits - bits)) & maxv)
+    elif bits >= frombits or ((acc << (tobits - bits)) & maxv):
+        return None
+    return ret
+
+def npub_to_hex(npub: str):
+    hrp, data = bech32_decode(npub)
+    if hrp != "npub" or data is None:
+        return None
+    decoded = convertbits(data, 5, 8, False)
+    if decoded is None or len(decoded) != 32:
+        return None
+    return bytes(decoded).hex()
+
+# ── NIP-05 resolver ───────────────────────────────────────────────────────────
+
+def resolve_nip05(handle: str):
+    if "@" not in handle:
+        return None
+    user, domain = handle.split("@", 1)
+    url = f"https://{domain}/.well-known/nostr.json?name={user}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "nostr-whitelist-extractor/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read())
+        names = data.get("names", {})
+        for k, v in names.items():
+            if k.lower() == user.lower():
+                return v
+    except Exception as e:
+        print(f"  [!] NIP-05 lookup failed for {handle}: {e}", file=sys.stderr)
+    return None
+
+# ── regex patterns ─────────────────────────────────────────────────────────────
+
+RE_NPUB  = re.compile(r"@?(npub1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58,})", re.IGNORECASE)
+RE_HEX   = re.compile(r"(?<![0-9a-fA-F])([0-9a-fA-F]{64})(?![0-9a-fA-F])")
+RE_NIP05 = re.compile(r"(?:^|(?<=\s)|(?<=@))([a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(?=\s|$|[,;!?)])")
+
+# ── extraction ─────────────────────────────────────────────────────────────────
+
+def extract(text: str, resolve: bool = True) -> dict:
+    results = {
+        "hex_direct":       set(),
+        "from_npub":        {},   # npub -> hex
+        "from_nip05":       {},   # handle -> hex
+        "unresolved_nip05": set(),
+    }
+
+    for m in RE_NPUB.finditer(text):
+        npub = m.group(1).lower()
+        h = npub_to_hex(npub)
+        if h:
+            results["from_npub"][npub] = h
+        else:
+            print(f"  [!] Invalid npub (bad checksum): {npub}", file=sys.stderr)
+
+    for m in RE_HEX.finditer(text):
+        h = m.group(1).lower()
+        # Skip if already accounted for by an npub match
+        if h not in results["from_npub"].values():
+            results["hex_direct"].add(h)
+
+    if resolve:
+        for m in RE_NIP05.finditer(text):
+            handle = m.group(1)
+            h = resolve_nip05(handle)
+            if h:
+                results["from_nip05"][handle] = h.lower()
+            else:
+                results["unresolved_nip05"].add(handle)
+
+    return results
+
+# ── TOML output ────────────────────────────────────────────────────────────────
+
+def build_whitelist(results: dict) -> str:
+    all_hex = set()
+    all_hex.update(results["hex_direct"])
+    all_hex.update(results["from_npub"].values())
+    all_hex.update(results["from_nip05"].values())
+
+    hex_sources: dict = {}
+    for npub, h in results["from_npub"].items():
+        hex_sources.setdefault(h, []).append(f"npub:{npub}")
+    for handle, h in results["from_nip05"].items():
+        hex_sources.setdefault(h, []).append(f"nip05:{handle}")
+    for h in results["hex_direct"]:
+        hex_sources.setdefault(h, []).append("hex")
+
+    lines = [
+        "[auth]",
+        "# Generated by nostr-whitelist-extractor",
+        "# https://github.com/rnostr/rnostr",
+        "",
+    ]
+
+    if not all_hex:
+        lines.append("pubkey_whitelist = []")
+        return "\n".join(lines)
+
+    lines.append("pubkey_whitelist = [")
+    for h in sorted(all_hex):
+        sources = ", ".join(hex_sources.get(h, []))
+        lines.append(f'  "{h}",  # {sources}')
+    lines.append("]")
+
+    if results["unresolved_nip05"]:
+        lines += ["", "# Unresolved NIP-05 handles (network error or not found):"]
+        for h in sorted(results["unresolved_nip05"]):
+            lines.append(f"# {h}")
+
+    return "\n".join(lines)
+
+# ── main ───────────────────────────────────────────────────────────────────────
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Extract Nostr pubkeys from text and output rnostr TOML whitelist."
+    )
+    parser.add_argument("file", nargs="?", default="-",
+                        help="Input file path, or '-' for stdin (default)")
+    parser.add_argument("--no-resolve", action="store_true",
+                        help="Skip NIP-05 resolution (no network requests)")
+    parser.add_argument("-o", "--output", default=None,
+                        help="Write TOML output to this file (default: stdout)")
+    args = parser.parse_args()
+
+    text = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
+
+    print("Scanning for Nostr identifiers...", file=sys.stderr)
+    results = extract(text, resolve=not args.no_resolve)
+
+    total = len(set(list(results["hex_direct"]) +
+                    list(results["from_npub"].values()) +
+                    list(results["from_nip05"].values())))
+    print(f"  npub keys found:          {len(results['from_npub'])}", file=sys.stderr)
+    print(f"  hex keys found (direct):  {len(results['hex_direct'])}", file=sys.stderr)
+    print(f"  NIP-05 resolved:          {len(results['from_nip05'])}", file=sys.stderr)
+    print(f"  NIP-05 unresolved:        {len(results['unresolved_nip05'])}", file=sys.stderr)
+    print(f"  Total unique pubkeys:     {total}", file=sys.stderr)
+    print("", file=sys.stderr)
+
+    toml = build_whitelist(results)
+
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as f:
+            f.write(toml)
+        print(f"Whitelist written to: {args.output}", file=sys.stderr)
+    else:
+        print(toml)
+
+if __name__ == "__main__":
+    main()

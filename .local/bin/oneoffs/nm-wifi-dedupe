@@ -3,8 +3,8 @@
 # and strip interface-name= so PCI renames don't invalidate them.
 #
 # Usage:
-#   sudo bash nm-dedupe.sh           # dry run
-#   sudo bash nm-dedupe.sh --apply   # actually change things
+#   sudo bash nm-wifi-dedupe           # dry run
+#   sudo bash nm-wifi-dedupe --apply   # actually change things
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ DIR=/etc/NetworkManager/system-connections
 APPLY=0
 [[ "${1:-}" == "--apply" ]] && APPLY=1
 
-[[ $EUID -eq 0 ]] || { echo "must run as root" >&2; exit 1; }
+[[ $EUID -eq 0 ]] || exec sudo -- "$(realpath "$0")" "$@"
 [[ -d $DIR ]]     || { echo "no $DIR" >&2; exit 1; }
 
 TS=$(date +%Y%m%d-%H%M%S)
@@ -45,11 +45,25 @@ normalise() {
     ' "$1"
 }
 
+# Prints the wifi mode= value; empty means infrastructure (client).
+get_mode() {
+    awk -F= '
+        /^\[/  { section=$0; next }
+        section ~ /^\[(wifi|802-11-wireless)\]/ && $1=="mode" {
+            sub(/^mode=/,"",$0); print; exit
+        }
+    ' "$1"
+}
+
 declare -A BY_SSID=()
 shopt -s nullglob
 for f in "$DIR"/*.nmconnection; do
     ssid=$(get_ssid "$f")
     [[ -z $ssid ]] && continue
+    # Only client profiles: an own hotspot (mode=ap) may share its SSID
+    # with a client profile and is not a duplicate of it.
+    mode=$(get_mode "$f")
+    [[ -z $mode || $mode == infrastructure ]] || continue
     mtime=$(stat -c %Y "$f")
     BY_SSID[$ssid]+="${mtime}	${f}"$'\n'
 done
@@ -60,10 +74,15 @@ RM_PATHS=()
 declare -A RENAME=()   # keeper-path -> new-path (strip " N" suffix)
 WARN=()
 
-# Returns 0 if the file's basename (sans .nmconnection) ends in " <digits>".
+# Returns 0 if the file's basename (sans .nmconnection) is "<ssid> <digits>",
+# i.e. a numbered copy made by NM. An SSID that itself ends in a number
+# ("HOTEL JAFFERS 9") is not a suffix.
+# Usage: is_suffixed <path> <ssid>
 is_suffixed() {
-    [[ "$(basename "$1" .nmconnection)" =~ \ [0-9]$ ]]
+    [[ "$(basename "$1" .nmconnection)" =~ ^"$2"\ [0-9]+$ ]]
 }
+
+declare -A ID_FIX=()   # keeper-path -> ssid to write into id=
 
 for ssid in "${!BY_SSID[@]}"; do
     mapfile -t entries < <(printf '%s' "${BY_SSID[$ssid]}" | sort -rn)
@@ -72,7 +91,7 @@ for ssid in "${!BY_SSID[@]}"; do
     keeper=""
     for e in "${entries[@]}"; do
         p=${e#*$'\t'}
-        if ! is_suffixed "$p"; then keeper=$p; break; fi
+        if ! is_suffixed "$p" "$ssid"; then keeper=$p; break; fi
     done
     [[ -z $keeper ]] && keeper=${entries[0]#*$'\t'}
 
@@ -80,12 +99,10 @@ for ssid in "${!BY_SSID[@]}"; do
     grep -q '^interface-name=' "$keeper" && EDIT_PATHS+=("$keeper")
 
     # If keeper still has a " N" suffix, plan a rename to the canonical name.
-    if is_suffixed "$keeper"; then
-        base=$(basename "$keeper" .nmconnection)
-        canonical="$DIR/${base% *}.nmconnection"
+    if is_suffixed "$keeper" "$ssid"; then
+        canonical="$DIR/$ssid.nmconnection"
         [[ ! -e $canonical ]] && RENAME[$keeper]=$canonical
-        # also fix the id= inside the file
-        EDIT_PATHS+=("$keeper")  # will also trigger id strip below
+        ID_FIX[$keeper]=$ssid
     fi
 
     [[ ${#entries[@]} -le 1 ]] && continue
@@ -145,8 +162,14 @@ for p in "${EDIT_PATHS[@]}"; do
     [[ -e $p ]] || continue
     cp -a "$p" "$BACKUP/edit-$(basename "$p")"
     sed -i '/^interface-name=/d' "$p"
-    # If id ends in " N", strip the suffix.
-    sed -i -E 's/^(id=.*) [0-9]$/\1/' "$p"
+done
+
+for p in "${!ID_FIX[@]}"; do
+    [[ -e $p ]] || continue
+    [[ -e "$BACKUP/edit-$(basename "$p")" ]] || cp -a "$p" "$BACKUP/edit-$(basename "$p")"
+    tmp=$(mktemp)
+    awk -v ssid="${ID_FIX[$p]}" '/^id=/ { print "id=" ssid; next } { print }' "$p" > "$tmp"
+    cat "$tmp" > "$p"; command rm -f "$tmp"
 done
 
 for k in "${!RENAME[@]}"; do

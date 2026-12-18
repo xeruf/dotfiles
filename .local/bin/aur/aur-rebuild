@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# aur-rebuild — rebuild packages whose libraries or interpreter paths
+# broke after a repo update (soname bump, python/perl/ruby bump).
+# Needs: rebuild-detector (checkrebuild), yay.
+#
+# Missing libraries only count for files directly in /usr/bin or
+# /usr/lib: prebuilt apps keep their binaries and bundled libs in their
+# own dir (/opt/<app>, /usr/share/<app>), which ldd can't resolve and a
+# rebuild can't change. Plugins and python modules in subdirs are
+# missed, but a package that matters usually breaks at the top level too.
+set -euo pipefail
+
+reasons=$(checkrebuild -v | awk 'blank { print } NF == 0 { blank = 1 }')
+
+mapfile -t found < <(
+	{
+		grep -oP 'is owned by \K\S+' <<<"$reasons" || true
+		grep -oP '^ldd \K/usr/(bin|lib)/[^/]+$' <<<"$reasons" | xargs -r pacman -Qqo
+	} | sort -u)
+
+((${#found[@]})) || { echo "Nothing to rebuild."; exit 0; }
+
+declare -A is_explicit=()
+while read -r p; do is_explicit[$p]=1; done < <(pacman -Qqe)
+
+apps=() deps=()
+for p in "${found[@]}"; do
+	if [[ ${is_explicit[$p]:-} ]]; then apps+=("$p"); else deps+=("$p"); fi
+done
+
+# yay marks its targets explicit, so deps go in a separate --asdeps pass.
+y=(yay -S --rebuild --answerclean None --answerdiff None)
+((${#apps[@]})) && "${y[@]}" "${apps[@]}"
+((${#deps[@]})) && "${y[@]}" --asdeps "${deps[@]}"
+exit 0

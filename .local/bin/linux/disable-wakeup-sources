@@ -6,6 +6,11 @@ grep -E '^XHC[0-9]+.*\*enabled' /proc/acpi/wakeup | while read -r dev _; do
     echo "$dev" > /proc/acpi/wakeup
 done
 
+# Disable touchpad wakeup (pressure on the closed lid, e.g. in a backpack, wakes the laptop)
+for dev in /sys/bus/i2c/devices/i2c-PIXA*/power/wakeup; do
+    [ -e "$dev" ] && echo disabled > "$dev"
+done
+
 # Disable USB-C power-delivery wakeup sources (cable movement causes spurious PD renegotiation wakes)
 for entry in /sys/class/wakeup/*/name; do
     name=$(cat "$entry")

@@ -1,0 +1,7 @@
+#!/bin/sh -e
+# Power off once idle for the given number of minutes (default 3);
+# any input restarts the countdown, Ctrl-C cancels.
+# Meanwhile closing the lid does not suspend, so it actually powers off.
+exec systemd-inhibit --what=handle-lid-switch --mode=block \
+    --who=off --why="power off when idle" \
+    swayidle -w timeout "$((${1:-3} * 60))" 'systemctl poweroff'

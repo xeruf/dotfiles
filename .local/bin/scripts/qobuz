@@ -4,4 +4,4 @@ flags=0
 for arg
 do case "$arg" in (-*) flags=$(expr $flags + 1);; esac
 done
-qobuz-dl $(test "$#" -gt $flags && echo dl || echo fun) -q 6 "$@"
+./qobuz-dl $(test "$#" -gt $flags && echo dl || echo fun) -q 6 "$@"
