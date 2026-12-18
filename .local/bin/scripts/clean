@@ -54,17 +54,24 @@ if [[ $1 =~ "m" ]]; then
 fi
 
 highlight "d :: recursively remove development caches"
+# Pass on only directories that git ignores or does not know,
+# so ones holding tracked files (e.g. Laravel's bootstrap/cache) stay
+untracked() {
+	while IFS= read -r d; do
+		git -C "${d%/*}" check-ignore -q "${d##*/}/" 2>/dev/null ||
+			! git -C "${d%/*}" rev-parse 2>/dev/null && echo "$d"
+	done | tee /dev/stderr
+}
 if [[ $1 =~ "d" ]]; then
 	# TODO some matches duplicate log clearing
 	find -maxdepth 1 \( -name "*.aux" -o -name "*.log" -o -name "*.t[uo][ca]" -o -name "*.out" \) -print -delete
-	find \( -name 'src' -o -name 'vendor' -o -name 'web' \) -prune -o \
+	find \( -name 'src' -o -name 'vendor' -o -name 'web' -o -name '*venv' \) -prune -o \
 		-type d \( -name 'cache' $(echo $DIRS_GENERATED | sed 's|-x \([^ ]\+\)|-o -name \1|g') \) \
-		-print -exec rm $i -r {} + -prune
+		-print -prune | untracked | xargs -rod '\n' rm $i -r
 	printf "  " && highlight "build directories"
 	find \( -name ".git" -o -path "*/mixxx/build" -o -name "app" -o -name "Leaflet" -o -name "www" -o -name "src" \) \
 		-prune -o \( -name "build" -o -name "target" \) -type d \
-		-print -exec rm -rI {} + -prune
-	# TODO consider gitignore / use git clean
+		-print -prune | untracked | xargs -rod '\n' rm -rI
 fi
 highlight "g :: clean gradle caches"
 if [[ $1 =~ "g" ]]; then

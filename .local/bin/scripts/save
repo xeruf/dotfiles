@@ -6,12 +6,12 @@ if test "$(uname)" = "Darwin"; then
     pmset sleepnow
     exit
 fi
-mpc pause || mpdr || true
+mpc pause || true
 # notify-send
 if test $# -gt 0; then
     $(which timer || echo sleep) "${1:-30}"
-    $(cat /tmp/save 2>/dev/null) || systemctl suspend
+    $(cat /tmp/save 2>/dev/null) || systemctl suspend --check-inhibitors=no
 else
     echo "*** Suspending in 30 seconds unless you do something..."
-    timeout --foreground 60 swayidle timeout 30 'systemctl suspend'
+    timeout --foreground 60 swayidle timeout 30 'systemctl suspend --check-inhibitors=no'
 fi
